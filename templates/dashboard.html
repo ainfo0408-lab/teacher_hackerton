@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}결과 대시보드 · 수학 진단 시스템{% endblock %}
+
+{% block nav %}
+{% if role == 'teacher' %}
+<a class="nav-link" href="/dashboard">학급 대시보드</a>
+<a class="nav-link" href="/remedial">보충자료 배부</a>
+<a class="nav-link" href="/worksheet">학습지 제작</a>
+<a class="nav-link" href="/admin/accounts">학생 계정</a>
+{% else %}
+<a class="nav-link" href="/dashboard">내 대시보드</a>
+<a class="nav-link" id="nav-remedial" href="/remedial">맞춤 보충 자료</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+{% if role == 'teacher' %}
+<!-- ───────────── 교사용: 학급 단위 분석 ───────────── -->
+<div class="page-head">
+  <h1 class="page-title">학급 종합 분석 대시보드 <span class="badge badge-teacher">교사</span></h1>
+  <div style="display:flex;gap:8px">
+    <select id="semester-select" class="class-select">
+      <option value="1">1학기 · 공통수학1</option>
+      <option value="2">2학기 · 공통수학2</option>
+    </select>
+    <select id="class-select" class="class-select"></select>
+  </div>
+</div>
+
+<div class="grid-2col">
+  <section class="card">
+    <div class="card-head">
+      <h2>영역별 학급 평균 정답률</h2>
+      <span class="muted">60% 미만 취약 단원은 붉게 표시</span>
+    </div>
+    <canvas id="class-bar-chart" height="240"></canvas>
+  </section>
+  <section class="card">
+    <div class="card-head">
+      <h2>학생 목록</h2>
+      <span id="attempt-summary" class="muted"></span>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table" id="student-table">
+        <thead><tr><th>학번</th><th>이름</th><th>응시</th><th>점수</th><th>취약 영역</th><th>보충자료</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<!-- 학생 상세 모달 -->
+<div id="student-modal" class="modal-backdrop hidden">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="modal-title"></h2>
+      <button class="modal-close" onclick="closeModal()">&times;</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+{% else %}
+<!-- ───────────── 학생용: 개별 분석 ───────────── -->
+<h1 class="page-title">내 진단평가 결과 <span class="badge badge-student">학생</span>
+  <span id="semester-chip" class="badge badge-teacher"></span></h1>
+
+<div id="not-attempted" class="card test-intro hidden">
+  <h2>아직 진단평가에 응시하지 않았습니다</h2>
+  <p class="muted">진단평가를 응시하면 영역별 성취도 분석 결과를 확인할 수 있습니다.</p>
+  <a href="/test" class="btn btn-primary btn-lg">진단평가 응시하러 가기</a>
+</div>
+
+<div id="student-result" class="hidden">
+  <div class="grid-2col">
+    <section class="card">
+      <div class="card-head"><h2>4대 영역 성취도</h2><span id="my-score" class="score-pill"></span></div>
+      <canvas id="radar-chart" height="260"></canvas>
+      <div id="weak-banner" class="weak-banner hidden"></div>
+    </section>
+    <section class="card">
+      <h2>영역별 상세</h2>
+      <div id="category-bars"></div>
+    </section>
+  </div>
+  <section class="card">
+    <h2>문항별 정오답 상세</h2>
+    <div id="answer-grid" class="answer-grid"></div>
+    <div id="answer-detail"></div>
+  </section>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>const ROLE = "{{ role }}";</script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}계정 관리 · 수학 진단 시스템{% endblock %}
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+{% endblock %}
+
+{% block nav %}
+{% if role == 'teacher' %}
+<a class="nav-link" href="/dashboard">학급 대시보드</a>
+<a class="nav-link" href="/remedial">보충자료 배부</a>
+<a class="nav-link" href="/worksheet">학습지 제작</a>
+<a class="nav-link" href="/admin/accounts">학생 계정</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+{% if role == 'teacher' %}
+<h1 class="page-title">학생 계정 관리 <span class="badge badge-teacher">교사</span></h1>
+{% else %}
+<h1 class="page-title">계정 관리 <span class="badge badge-admin">관리자</span></h1>
+{% endif %}
+
+<div class="grid-2col">
+  <!-- 단일 계정 생성 -->
+  <section class="card">
+    <h2>{% if role == 'teacher' %}학생 계정 생성{% else %}단일 계정 생성{% endif %}</h2>
+    <form id="create-form" class="form-grid">
+      <div class="form-row">
+        <label>역할</label>
+        {% if role == 'teacher' %}
+        <select id="c-role" disabled>
+          <option value="student" selected>학생 (교사는 학생 계정만 생성 가능)</option>
+        </select>
+        {% else %}
+        <select id="c-role">
+          <option value="student">학생</option>
+          <option value="teacher">교사</option>
+        </select>
+        {% endif %}
+      </div>
+      <div class="form-row"><label>이름</label><input id="c-name" required placeholder="홍길동"></div>
+      <div class="form-row"><label>아이디</label><input id="c-username" required placeholder="student99"></div>
+      <div class="form-row"><label>비밀번호</label><input id="c-password" type="text" required placeholder="pass1234"></div>
+      <div class="form-row-inline">
+        <div class="form-row"><label>학년</label><input id="c-grade" type="number" min="1" max="3" placeholder="1"></div>
+        <div class="form-row"><label>반</label><input id="c-class" type="number" min="1" placeholder="1"></div>
+        <div class="form-row"><label>학번</label><input id="c-number" placeholder="10101"></div>
+      </div>
+      <div class="form-row">
+        <label>이메일 <span class="muted">(구글 로그인용 · 선택)</span></label>
+        <input id="c-email" type="email" placeholder="student@gmail.com">
+      </div>
+      <div id="create-msg" class="form-msg hidden"></div>
+      <button type="submit" class="btn btn-primary">계정 생성</button>
+    </form>
+  </section>
+
+  <!-- 엑셀 일괄 업로드 -->
+  <section class="card">
+    <h2>엑셀 파일 일괄 생성 (Bulk Import)</h2>
+    <p class="muted">표준 템플릿에 맞춰 작성한 CSV / Excel(.xlsx) 파일을 업로드하면 유효성 검사 후 일괄 등록됩니다.
+    {% if role == 'teacher' %}<br>※ 교사 계정은 관리자만 생성할 수 있어 학생 행만 처리됩니다.{% endif %}</p>
+    <a href="/api/admin/template.csv" class="btn btn-outline">&#8681; 표준 템플릿 다운로드 (CSV)</a>
+    <div id="dropzone" class="dropzone">
+      <input type="file" id="file-input" accept=".csv,.xlsx,.xls" hidden>
+      <p><strong>파일을 여기로 끌어다 놓거나 클릭</strong>하여 선택하세요</p>
+      <p class="muted">.csv, .xlsx 지원</p>
+    </div>
+    <div id="bulk-result" class="bulk-result hidden"></div>
+  </section>
+</div>
+
+<!-- 계정 목록 -->
+<section class="card">
+  <div class="card-head">
+    <h2>{% if role == 'teacher' %}우리 학급 학생 목록{% else %}등록된 계정 목록{% endif %}</h2>
+    <span id="account-count" class="muted"></span>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table" id="account-table">
+      <thead>
+        <tr><th>역할</th><th>이름</th><th>아이디</th><th>학급</th><th>학번</th><th>이메일(구글 로그인)</th><th>윤리 서약</th><th>생성일</th>{% if role != 'teacher' %}<th></th>{% endif %}</tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>const ROLE = "{{ role }}";</script>
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}

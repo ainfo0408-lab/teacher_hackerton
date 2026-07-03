@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}학습지 제작 · 수학 진단 시스템{% endblock %}
+
+{% block nav %}
+<a class="nav-link" href="/dashboard">학급 대시보드</a>
+<a class="nav-link" href="/remedial">보충자료 배부</a>
+<a class="nav-link" href="/worksheet">학습지 제작</a>
+<a class="nav-link" href="/admin/accounts">학생 계정</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">단원별 학습지 제작 <span class="badge badge-teacher">교사</span></h1>
+  <select id="ws-semester">
+    <option value="1">1학기 · 공통수학1</option>
+    <option value="2">2학기 · 공통수학2</option>
+  </select>
+</div>
+
+<div class="ws-layout">
+  <!-- 왼쪽: 단원별 개념 + 예제 선택 -->
+  <section class="card">
+    <h2>단원 및 예제 문제 선택</h2>
+    <p class="muted">단원을 고른 뒤, 예제 문제를 클릭하면 오른쪽 학습지에 담깁니다.</p>
+    <div id="ws-unit-tabs" class="ws-unit-tabs"></div>
+    <div id="ws-unit-body">
+      <p class="muted center-note">불러오는 중...</p>
+    </div>
+  </section>
+
+  <!-- 오른쪽: 내 학습지 -->
+  <section class="card ws-basket">
+    <div class="card-head">
+      <h2>내 학습지 <span id="ws-count" class="muted"></span></h2>
+      <button class="btn-danger-ghost" id="ws-clear">비우기</button>
+    </div>
+    <label class="ws-field">학습지 제목
+      <input id="ws-title" type="text" value="수학 보충 학습지" maxlength="60">
+    </label>
+    <div id="ws-selected" class="ws-selected">
+      <p class="muted center-note">아직 담긴 문제가 없습니다.<br>왼쪽에서 예제 문제를 클릭해 담아보세요.</p>
+    </div>
+    <label class="ws-check"><input type="checkbox" id="ws-answers" checked> 정답지 포함 (마지막 장)</label>
+    <button class="btn btn-primary btn-block" id="ws-print-btn" disabled>&#128424; 학습지 인쇄 / PDF 저장</button>
+  </section>
+</div>
+
+<!-- 인쇄 전용 영역 (화면에는 표시되지 않음) -->
+<div id="ws-print-area"></div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/worksheet.js') }}"></script>
+{% endblock %}

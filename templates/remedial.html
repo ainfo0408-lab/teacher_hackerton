@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}맞춤 보충 자료 · 수학 진단 시스템{% endblock %}
+
+{% block nav %}
+{% if role == 'teacher' %}
+<a class="nav-link" href="/dashboard">학급 대시보드</a>
+<a class="nav-link" href="/remedial">보충자료 배부</a>
+<a class="nav-link" href="/worksheet">학습지 제작</a>
+<a class="nav-link" href="/admin/accounts">학생 계정</a>
+{% else %}
+<a class="nav-link" href="/dashboard">내 대시보드</a>
+<a class="nav-link" href="/remedial">맞춤 보충 자료</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+{% if role == 'teacher' %}
+<!-- ───────────── 교사용: AI 보충지 미리보기 및 배부 ───────────── -->
+<h1 class="page-title">AI 맞춤형 보충 자료 배부 <span class="badge badge-teacher">교사</span></h1>
+
+<div class="grid-side">
+  <section class="card">
+    <h2>학생 선택</h2>
+    <p class="muted">학생을 선택하면 취약 영역 기반 AI 보충 학습지가 자동 조합됩니다.</p>
+    <div id="remedial-student-list" class="student-picker"></div>
+  </section>
+
+  <section class="card" id="preview-panel">
+    <div class="card-head">
+      <h2 id="preview-title">보충 학습지 미리보기</h2>
+      <div id="preview-actions" class="hidden">
+        <button class="btn btn-outline" onclick="window.print()">&#128424; 인쇄</button>
+        <button class="btn btn-primary" id="distribute-btn">학생에게 배부</button>
+      </div>
+    </div>
+    <div id="preview-body" class="preview-body">
+      <p class="muted center-note">왼쪽에서 학생을 선택하세요.</p>
+    </div>
+  </section>
+</div>
+
+{% else %}
+<!-- ───────────── 학생용: 배부된 보충 자료 뷰어 ───────────── -->
+<div class="page-head">
+  <h1 class="page-title">나의 맞춤 보충 자료 <span class="badge badge-student">학생</span></h1>
+  <div id="student-actions" class="hidden">
+    <button class="btn btn-outline" onclick="window.print()">&#128424; 인쇄 / PDF 저장</button>
+    <button class="btn btn-outline" id="toggle-answers">정답 보기</button>
+  </div>
+</div>
+<div id="remedial-view" class="card preview-body">
+  <p class="muted center-note">불러오는 중...</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>const ROLE = "{{ role }}";</script>
+<script src="{{ url_for('static', filename='js/remedial.js') }}"></script>
+{% endblock %}
