@@ -25,7 +25,10 @@ from werkzeug.security import generate_password_hash
 from content import DIAGNOSTIC_QUESTIONS, current_semester
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.path.join(BASE_DIR, "mathdiag.db")
+# 서버리스(Vercel 등)는 앱 디렉터리가 읽기 전용이므로 SQLite는 /tmp에 둔다.
+# (Vercel은 VERCEL 환경변수를 자동 주입 · SQLITE_DB_PATH로 직접 지정도 가능)
+_DEFAULT_DB_DIR = "/tmp" if os.environ.get("VERCEL") else BASE_DIR
+DB_PATH = os.environ.get("SQLITE_DB_PATH") or os.path.join(_DEFAULT_DB_DIR, "mathdiag.db")
 
 USER_FIELDS = ("username", "password_hash", "name", "role", "class_id", "student_number", "created_at")
 
@@ -568,28 +571,45 @@ def _seed_demo(store):
 
 
 # ═══════════════════════════ 팩토리 ═══════════════════════════
+def _load_firebase_credential():
+    """Firebase 서비스 계정 자격증명을 다음 우선순위로 로드한다.
+    1) FIREBASE_CREDENTIALS_JSON  : 키 JSON 전체를 담은 환경변수 (Vercel 등 서버리스 권장)
+    2) FIREBASE_CREDENTIALS        : 키 파일 경로
+    3) serviceAccountKey.json      : 앱 디렉터리의 키 파일 (로컬 개발)
+    반환: credentials.Certificate 인자로 넘길 dict/경로, 없으면 None
+    """
+    raw = os.environ.get("FIREBASE_CREDENTIALS_JSON")
+    if raw:
+        return json.loads(raw), "env:FIREBASE_CREDENTIALS_JSON"
+    path = os.environ.get("FIREBASE_CREDENTIALS") or os.path.join(BASE_DIR, "serviceAccountKey.json")
+    if os.path.exists(path):
+        return path, path
+    return None, None
+
+
 def get_store():
     """Firebase 자격증명이 있으면 Firestore, 없으면 SQLite 폴백"""
-    cred_path = os.environ.get("FIREBASE_CREDENTIALS") or os.path.join(BASE_DIR, "serviceAccountKey.json")
-    if os.path.exists(cred_path):
+    cred, source = _load_firebase_credential()
+    if cred is not None:
         try:
             import firebase_admin
             from firebase_admin import credentials, firestore
             if not firebase_admin._apps:
-                firebase_admin.initialize_app(credentials.Certificate(cred_path))
+                firebase_admin.initialize_app(credentials.Certificate(cred))
             db = firestore.client()
             if os.environ.get("FIRESTORE_TRANSPORT", "").lower() == "rest":
                 # SSL 가로채기 프록시가 HTTP/2 ALPN을 지원하지 않으면 gRPC 불가 → REST(HTTP/1.1) 전송 사용
+                # (학교망 ePrism 프록시 우회용 · Vercel 등 정상 네트워크에서는 설정하지 말 것)
                 from google.cloud.firestore_v1.services.firestore.client import FirestoreClient
                 db._firestore_api_internal = FirestoreClient(credentials=db._credentials, transport="rest")
                 print("[datastore] Firestore REST 전송 사용 (FIRESTORE_TRANSPORT=rest)")
             store = FirestoreStore(db)
-            print(f"[datastore] Firebase Firestore 사용 (자격증명: {cred_path})")
+            print(f"[datastore] Firebase Firestore 사용 (자격증명: {source})")
             return store
         except Exception as e:
             print(f"[datastore] Firebase 초기화 실패({e}) → SQLite 폴백")
     else:
-        print("[datastore] serviceAccountKey.json 없음 → SQLite 폴백 (Firebase 연결 방법은 README 참고)")
+        print("[datastore] Firebase 자격증명 없음 → SQLite 폴백 (Firebase 연결 방법은 README 참고)")
     return SQLiteStore()
 
 

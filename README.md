@@ -139,6 +139,24 @@ python app.py
 키 파일이 없으면 자동으로 로컬 SQLite(`mathdiag.db`)로 동작합니다.
 Firestore 컬렉션: `users` / `classes` / `questions` / `attempts`(답안 배열 내장) / `remedials`
 
+## 5-1. Vercel 배포 (서버리스)
+
+Vercel의 함수 파일시스템은 읽기 전용이라 **SQLite로는 배포할 수 없고 Firestore가 필요**합니다.
+(`serviceAccountKey.json`은 커밋 금지이므로 키는 파일이 아니라 **환경변수**로 주입합니다.)
+
+1. Vercel 프로젝트의 **Settings → Environment Variables**에 다음을 등록:
+   | 변수 | 값 |
+   |---|---|
+   | `FIREBASE_CREDENTIALS_JSON` | `serviceAccountKey.json` **파일 내용 전체**(JSON 한 줄) 붙여넣기 |
+   | `SECRET_KEY` | 임의의 긴 무작위 문자열 |
+2. GitHub 저장소를 연결하면 `vercel.json`과 `api/index.py`로 자동 빌드됩니다.
+3. 재배포 후 접속 → 최초 요청 시 Firestore가 비어 있으면 자동 시드됩니다.
+
+- **주의**: 로컬 학교망 우회용 `FIRESTORE_TRANSPORT=rest`는 Vercel에 **설정하지 마세요**
+  (Vercel 네트워크는 정상이라 일반 gRPC가 동작합니다).
+- 환경변수 없이 배포하면 SQLite가 `/tmp`(휘발성)로 동작해 500은 면하지만
+  데이터가 콜드스타트마다 초기화됩니다. 실제 사용은 반드시 Firestore로 하세요.
+
 ## 6. 기술 스택 및 폴더 구조
 
 - Backend: Python Flask + 저장소 계층(`datastore.py`: Firestore / SQLite 이중 백엔드)
@@ -146,6 +164,8 @@ Firestore 컬렉션: `users` / `classes` / `questions` / `attempts`(답안 배�
 
 ```
 app.py                  # Flask 서버 (라우팅 + REST API + 학기 정책 + 윤리 서약 강제)
+api/index.py            # Vercel 서버리스 진입점 (app.py의 Flask 앱 노출)
+vercel.json             # Vercel 빌드·라우팅 설정
 content.py              # 학기별 교육과정 데이터 (진단 24문항, 보충 풀 8단원, 학습지 예제 8단원×8문항)
 datastore.py            # 저장소 계층 (FirestoreStore / SQLiteStore) + 시드
 templates/              # Jinja2 템플릿 (login: 윤리 게이트 + 푸터 + 약관 팝업 포함)

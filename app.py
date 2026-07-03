@@ -30,7 +30,11 @@ app.secret_key = os.environ.get("SECRET_KEY", "math-diag-hackathon-secret-2026")
 WEAK_THRESHOLD = 60  # 성취도 60% 미만이면 취약 영역
 
 store = get_store()
-store.ensure_seed(with_demo=True)
+try:
+    # 콜드스타트마다 실행됨(멱등적). 시딩 실패가 앱 전체를 다운시키지 않도록 방어.
+    store.ensure_seed(with_demo=True)
+except Exception as e:
+    print(f"[seed] 시딩 실패/건너뜀: {e}")
 
 # ── 구글 로그인 설정 ──
 # firebase_web_config.json + Firestore 백엔드일 때 활성화 (관리자가 계정에 등록한 이메일만 허용)
